@@ -2,6 +2,7 @@ package io.jenkins.plugins.oras.parameter;
 
 import com.cloudbees.plugins.credentials.common.UsernamePasswordCredentials;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import land.oras.ContainerRef;
@@ -9,6 +10,9 @@ import land.oras.Descriptor;
 import land.oras.ManifestDescriptor;
 import land.oras.Platform;
 import land.oras.Registry;
+import land.oras.auth.AuthProvider;
+import land.oras.auth.NoAuthProvider;
+import land.oras.auth.UsernamePasswordProvider;
 import land.oras.policy.ContainersPolicy;
 import land.oras.utils.Const;
 import org.jfree.util.Log;
@@ -113,16 +117,26 @@ public class RegistryClient {
     }
 
     private Registry buildRegistry(UsernamePasswordCredentials credentials, boolean insecure) {
-        Registry.Builder builder =
-                Registry.builder().withPolicy(ContainersPolicy.newPolicy()).defaults();
+        Registry.Builder builder = Registry.builder().withPolicy(ContainersPolicy.newPolicy());
         if (insecure) {
             builder = builder.insecure();
         }
+        // Set last, insecure() resets the authentication provider
+        return builder.withAuthProvider(authProvider(credentials)).build();
+    }
+
+    /**
+     * Authentication provider for the given credentials.
+     * Never use the controller auth store (docker config, containers auth.json, credential helpers) which would
+     * bypass Jenkins credentials scoping
+     * @param credentials The credentials or null for anonymous access
+     * @return The authentication provider
+     */
+    static AuthProvider authProvider(@Nullable UsernamePasswordCredentials credentials) {
         if (credentials == null) {
-            return builder.build();
+            return new NoAuthProvider();
         }
-        return builder.defaults(
-                        credentials.getUsername(), credentials.getPassword().getPlainText())
-                .build();
+        return new UsernamePasswordProvider(
+                credentials.getUsername(), credentials.getPassword().getPlainText());
     }
 }

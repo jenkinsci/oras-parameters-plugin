@@ -80,7 +80,7 @@ public class OrasRepositoryParameterDefinition extends AbstractOrasParameterDefi
     }
 
     public List<String> getRepositories() {
-        UsernamePasswordCredentials credentials = resolveCredentials(credentialsId);
+        UsernamePasswordCredentials credentials = resolveCredentials();
         RegistryClient client = new RegistryClient(credentials, insecure);
         try {
             return client.getRepositories(containerRef);
@@ -122,7 +122,7 @@ public class OrasRepositoryParameterDefinition extends AbstractOrasParameterDefi
                 return FormValidation.error("Registry is required");
             }
             try {
-                UsernamePasswordCredentials credentials = resolveCredentials(credentialsId);
+                UsernamePasswordCredentials credentials = resolveCredentials(item, credentialsId);
                 RegistryClient client = new RegistryClient(credentials, insecure);
                 List<String> repositories = client.getRepositories(containerRef);
                 return FormValidation.ok("Success! Found " + repositories.size() + " repositories.");
