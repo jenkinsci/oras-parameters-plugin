@@ -121,7 +121,7 @@ public class OrasTagParameterDefinition extends AbstractOrasParameterDefinition 
     }
 
     public TagsResponse getTags() {
-        UsernamePasswordCredentials credentials = resolveCredentials(credentialsId);
+        UsernamePasswordCredentials credentials = resolveCredentials();
         RegistryClient client = new RegistryClient(credentials, insecure);
         ContainerRef ref = ContainerRef.parse(containerRef);
         try {
@@ -190,7 +190,7 @@ public class OrasTagParameterDefinition extends AbstractOrasParameterDefinition 
                 return FormValidation.error("Reference is required");
             }
             try {
-                UsernamePasswordCredentials credentials = resolveCredentials(credentialsId);
+                UsernamePasswordCredentials credentials = resolveCredentials(item, credentialsId);
                 RegistryClient client = new RegistryClient(credentials, insecure);
                 ContainerRef ref = ContainerRef.parse(containerRef);
                 List<String> tags = maxTags != null ? client.getTags(ref, maxTags) : client.getTags(ref);

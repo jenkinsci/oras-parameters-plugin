@@ -112,7 +112,7 @@ public class OrasPlatformParameterDefinition extends AbstractOrasParameterDefini
     }
 
     public PlatformResponse getPlatforms() {
-        UsernamePasswordCredentials credentials = resolveCredentials(credentialsId);
+        UsernamePasswordCredentials credentials = resolveCredentials();
         RegistryClient client = new RegistryClient(credentials, insecure);
         ContainerRef ref = ContainerRef.parse(containerRef);
         try {
@@ -289,7 +289,7 @@ public class OrasPlatformParameterDefinition extends AbstractOrasParameterDefini
                 return FormValidation.error("Reference is required");
             }
             try {
-                UsernamePasswordCredentials credentials = resolveCredentials(credentialsId);
+                UsernamePasswordCredentials credentials = resolveCredentials(item, credentialsId);
                 RegistryClient client = new RegistryClient(credentials, insecure);
                 ContainerRef ref = ContainerRef.parse(containerRef);
                 List<ManifestDescriptor> platforms = client.getPlatforms(ref);
