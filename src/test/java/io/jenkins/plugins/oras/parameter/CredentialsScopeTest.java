@@ -122,6 +122,12 @@ class CredentialsScopeTest {
         this.rule = rule;
         this.wireMock = wmRuntimeInfo.getWireMock();
         this.registry = URI.create(wmRuntimeInfo.getHttpBaseUrl()).getAuthority();
+        wireMock.register(WireMock.any(WireMock.urlPathMatching("/v2/.*"))
+                .withHeader("Authorization", WireMock.absent())
+                .atPriority(1)
+                .willReturn(WireMock.aResponse()
+                        .withStatus(401)
+                        .withHeader("WWW-Authenticate", "Basic realm=\"registry\"")));
         wireMock.register(
                 WireMock.get(WireMock.urlPathMatching("/v2/.*/tags/list")).willReturn(WireMock.okJson("""
                         {"name":"poc/repo","tags":["v1.0.0"]}

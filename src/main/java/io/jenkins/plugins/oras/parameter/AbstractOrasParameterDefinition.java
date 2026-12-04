@@ -11,12 +11,13 @@ import hudson.model.ParameterDefinition;
 import hudson.model.ParametersDefinitionProperty;
 import hudson.model.Queue;
 import hudson.model.Run;
-import hudson.model.queue.Tasks;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
 import java.util.Collections;
 import java.util.Map;
 import jenkins.model.Jenkins;
+import jenkins.security.QueueItemAuthenticator;
+import jenkins.security.QueueItemAuthenticatorConfiguration;
 import land.oras.ContainerRef;
 import org.jspecify.annotations.NonNull;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -151,8 +152,7 @@ public abstract class AbstractOrasParameterDefinition extends ParameterDefinitio
         if (item == null || credentialsId == null || credentialsId.trim().isEmpty()) {
             return null;
         }
-        Authentication authentication =
-                item instanceof Queue.Task task ? Tasks.getAuthenticationOf2(task) : ACL.SYSTEM2;
+        Authentication authentication = item instanceof Queue.Task task ? authenticationOf(task) : ACL.SYSTEM2;
         StandardUsernamePasswordCredentials credentials = CredentialsProvider.findCredentialByIdInItem(
                 credentialsId,
                 StandardUsernamePasswordCredentials.class,
@@ -209,6 +209,21 @@ public abstract class AbstractOrasParameterDefinition extends ParameterDefinitio
             }
         }
         return null;
+    }
+
+    /**
+     * The authentication a task runs as. Jobs without an explicit run-as user use the Jenkins default, which is
+     * the system context for the credentials lookup. Only an explicitly configured user is restricted by ACL
+     */
+    private static Authentication authenticationOf(Queue.Task task) {
+        for (QueueItemAuthenticator authenticator :
+                QueueItemAuthenticatorConfiguration.get().getAuthenticators()) {
+            Authentication configured = authenticator.authenticate2(task);
+            if (configured != null) {
+                return configured;
+            }
+        }
+        return ACL.SYSTEM2;
     }
 
     private boolean isOwnedBy(@NonNull Job<?, ?> job) {
